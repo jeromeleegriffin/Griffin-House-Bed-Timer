@@ -1497,21 +1497,23 @@ header{position:relative}
           el.classList.toggle("next", i === ni);
           el.classList.toggle("passed", targets[i].getTime() <= now.getTime() - 400);
         });
-        targets.forEach((d) => {
-          const key = d.toISOString();
-          const due = now.getTime() >= d.getTime() && now.getTime() < d.getTime() + 8000;
-          if (due && !spoken[key]) {
-            spoken[key] = true;
+      }
+      // Alarm follows the actual schedule, independently of the displayed page.
+      if(start && intervalMs>0){
+        const elapsed=now.getTime()-start.getTime();
+        const index=Math.floor(elapsed/intervalMs);
+        if(index>=0){
+          const d=new Date(start.getTime()+index*intervalMs);
+          const key=d.toISOString();
+          if(now.getTime()-d.getTime()<60000 && !spoken[key]){
+            spoken[key]=true;
             recordHistory(d);
             speakBed();
-            const idx = targets.findIndex(t => t.getTime() === d.getTime());
-            const el = document.getElementById("slot-" + idx);
-            if (el) {
-              el.classList.add("alarming");
-              setTimeout(() => el.classList.remove("alarming"), 2800);
-            }
+            const idx=targets.findIndex(t=>t.getTime()===d.getTime());
+            const el=idx>=0?document.getElementById("slot-"+idx):null;
+            if(el){el.classList.add("alarming");setTimeout(()=>el.classList.remove("alarming"),2800);}
           }
-        });
+        }
       }
     }
 

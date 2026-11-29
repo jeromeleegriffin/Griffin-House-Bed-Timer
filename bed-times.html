@@ -1017,7 +1017,7 @@ header{position:relative}
       const first = start.getTime();
       const n = (now || new Date()).getTime();
       const i = Math.ceil((n - first + 400) / intervalMs);
-      return Math.max(0,i);
+      return i;
     }
 
     function pageTargets(now) {
@@ -1524,13 +1524,11 @@ header{position:relative}
 
     go.addEventListener("click", () => {
       const proposed=parseStartFromInput();if(!proposed)return;
-      if(start){
-        const answer=confirm("Set Kiln "+activeKiln+" OUT time to "+proposed.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+"? This will replace the current schedule and may record kiln drift. Press Cancel to keep the existing schedule.");
-        if(!answer){const saved=JSON.parse(localStorage.getItem(STORE)||"{}");if(saved.tin)tin.value=saved.tin;paintAmPmSet();return}
-      }
       unlockAudio();
       try { window.speechSynthesis.getVoices(); } catch (e) {}
       buildFromInput(false,true);
+      go.textContent="Set ✓";
+      setTimeout(()=>{go.textContent="Set";},1200);
     });
     document.getElementById("testbtn").addEventListener("click", () => {
       if (muted) return;

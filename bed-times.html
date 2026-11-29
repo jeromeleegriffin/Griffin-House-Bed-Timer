@@ -1016,9 +1016,8 @@ header{position:relative}
       if (!start) return 0;
       const first = start.getTime();
       const n = (now || new Date()).getTime();
-      let i = Math.ceil((n - first + 400) / intervalMs);
-      if (i < 0) i = 0;
-      return i;
+      const i = Math.ceil((n - first + 400) / intervalMs);
+      return seqReady() ? i : Math.max(0,i);
     }
 
     function pageTargets(now) {
@@ -1319,8 +1318,9 @@ header{position:relative}
       if (!Number.isFinite(hh) || !Number.isFinite(mm)) return null;
       if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
       const now = new Date();
-      // START is today's selected clock time. A future time stays today; a past time stays today as the recurrence anchor.
+      // For an established rotation, START is the most recent observed OUT time.
       const base = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+      if(start && seqReady() && base.getTime()>now.getTime()) base.setDate(base.getDate()-1);
       return base;
     }
 
@@ -1344,7 +1344,6 @@ header{position:relative}
       if (!wantAm && isAm) h += 12;
       tin.value = pad(h) + ":" + pad(m);
       paintAmPmSet();
-      buildFromInput(true);
     }
 
     function buildFromInput(keepPage, recordCorrection = false) {
@@ -1354,7 +1353,7 @@ header{position:relative}
       if(recordCorrection && start && intervalMs===newInterval && Number.isFinite(intervalMs) && intervalMs>0){
         // Match the observed OUT clock time to the closest predicted bed event.
         const observed=base.getTime(),old=start.getTime();
-        const bedIndex=Math.max(0,Math.round((observed-old)/intervalMs));
+        const bedIndex=Math.round((observed-old)/intervalMs);
         const predicted=old+bedIndex*intervalMs;
         const difference=(observed-predicted)/1000;
         const all=readDrift(),key=String(activeKiln),entries=Array.isArray(all[key])?all[key]:[];
@@ -1372,7 +1371,9 @@ header{position:relative}
           renderDrift();
         }
       }
-      start = base;
+      // Keep the same absolute bed index when correcting an established schedule.
+      const matchedIndex = start && intervalMs>0 ? Math.round((base.getTime()-start.getTime())/intervalMs) : 0;
+      start = start && seqReady() ? new Date(base.getTime()-matchedIndex*newInterval) : base;
       intervalMs = newInterval;
       if (!keepPage) page = 0;
       spoken = {};
@@ -1519,7 +1520,7 @@ header{position:relative}
       const proposed=parseStartFromInput();if(!proposed)return;
       if(start){
         const answer=confirm("Set Kiln "+activeKiln+" OUT time to "+proposed.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+"? This will replace the current schedule and may record kiln drift. Press Cancel to keep the existing schedule.");
-        if(!answer){tin.value=String(start.getHours()).padStart(2,"0")+":"+String(start.getMinutes()).padStart(2,"0");paintAmPmSet();return}
+        if(!answer){const saved=JSON.parse(localStorage.getItem(STORE)||"{}");if(saved.tin)tin.value=saved.tin;paintAmPmSet();return}
       }
       unlockAudio();
       try { window.speechSynthesis.getVoices(); } catch (e) {}

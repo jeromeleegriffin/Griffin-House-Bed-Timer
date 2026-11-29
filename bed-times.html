@@ -1017,7 +1017,7 @@ header{position:relative}
       const first = start.getTime();
       const n = (now || new Date()).getTime();
       const i = Math.ceil((n - first + 400) / intervalMs);
-      return seqReady() ? i : Math.max(0,i);
+      return Math.max(0,i);
     }
 
     function pageTargets(now) {
@@ -1320,7 +1320,7 @@ header{position:relative}
       const now = new Date();
       // For an established rotation, START is the most recent observed OUT time.
       const base = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
-      if(start && seqReady() && base.getTime()>now.getTime()) base.setDate(base.getDate()-1);
+      // Explicit SET uses the selected clock time today, without changing its date.
       return base;
     }
 
@@ -1373,7 +1373,12 @@ header{position:relative}
       }
       // Keep the same absolute bed index when correcting an established schedule.
       const matchedIndex = start && intervalMs>0 ? Math.round((base.getTime()-start.getTime())/intervalMs) : 0;
-      start = start && seqReady() ? new Date(base.getTime()-matchedIndex*newInterval) : base;
+      if(start && seqReady()) {
+        const offset=cycleI(matchedIndex);
+        const previous=Array.from({length:bedCount},(_,i)=>bedSeq[i]);
+        bedSeq=previous.map((_,i)=>previous[(i+offset)%bedCount]);
+      }
+      start = base;
       intervalMs = newInterval;
       if (!keepPage) page = 0;
       spoken = {};

@@ -1320,7 +1320,8 @@ header{position:relative}
       const now = new Date();
       // For an established rotation, START is the most recent observed OUT time.
       const base = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
-      // Explicit SET uses the selected clock time today, without changing its date.
+      // An actual OUT time is the latest occurrence of that clock time, never a future event.
+      if(base.getTime()>now.getTime()) base.setDate(base.getDate()-1);
       return base;
     }
 

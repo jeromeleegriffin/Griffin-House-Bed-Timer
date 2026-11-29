@@ -1382,6 +1382,22 @@ header{position:relative}
       tick();
     }
 
+    // Explicit local repair: shift assignments only, never the time anchor.
+    const repairRotation=document.createElement("button");
+    repairRotation.type="button";
+    repairRotation.textContent="Correct next bed to 215";
+    go.insertAdjacentElement("afterend",repairRotation);
+    repairRotation.addEventListener("click",()=>{
+      if(!start || !seqReady()) {alert("A complete bed rotation is required.");return;}
+      const n=originIndex(new Date());
+      if(numberForAbs(n)===215){alert("Bed 215 is already next.");return;}
+      if(numberForAbs(n)!==21 || numberForAbs(n-1)!==215){alert("Rotation has changed; no correction applied.");return;}
+      const previous=Array.from({length:bedCount},(_,j)=>bedSeq[j]);
+      bedSeq=previous.map((_,j)=>previous[(j+bedCount-1)%bedCount]);
+      persist();renderSlots();tick();
+      alert("Bed 215 is now next. OUT times unchanged.");
+    });
+
     function shiftPage(dir) {
       if (!start) return;
       page += dir;

@@ -1344,7 +1344,6 @@ header{position:relative}
       if (!wantAm && isAm) h += 12;
       tin.value = pad(h) + ":" + pad(m);
       paintAmPmSet();
-      buildFromInput(true);
     }
 
     function buildFromInput(keepPage, recordCorrection = false) {
@@ -1372,7 +1371,10 @@ header{position:relative}
           renderDrift();
         }
       }
-      start = base;
+      // Preserve the absolute bed index of the corrected OUT event.
+      // Never rotate or rewrite bedSeq when adjusting the clock.
+      const matchedIndex = start && intervalMs > 0 ? Math.max(0, Math.round((base.getTime() - start.getTime()) / intervalMs)) : 0;
+      start = new Date(base.getTime() - matchedIndex * newInterval);
       intervalMs = newInterval;
       if (!keepPage) page = 0;
       spoken = {};

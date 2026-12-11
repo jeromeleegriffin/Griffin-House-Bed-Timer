@@ -1384,6 +1384,23 @@ header{position:relative}
       tick();
     }
 
+    // One-time, explicitly requested rotation alignment, without changing times.
+    if(new URLSearchParams(location.search).get("alignBed")==="203"){
+      window.addEventListener("load",()=>{
+        if(!start || !seqReady()){alert("Complete rotation required; no changes made.");return;}
+        const next=originIndex(new Date()), target=cycleI(next);
+        const previous=Array.from({length:bedCount},(_,j)=>bedSeq[j]);
+        const matches=previous.reduce((a,n,j)=>n===203?a.concat(j):a,[]);
+        if(matches.length!==1){alert("Bed 203 must occur exactly once; no changes made.");return;}
+        if(!confirm("Kiln "+activeKiln+": make Bed 203 the next OUT? All times and bed order stay unchanged."))return;
+        const offset=(matches[0]-target+bedCount)%bedCount;
+        bedSeq=previous.map((_,j)=>previous[(j+offset)%bedCount]);
+        persist();renderSlots();tick();
+        const url=new URL(location.href);url.searchParams.delete("alignBed");window.history.replaceState(null,"",url.href);
+        alert("Rotation aligned. Bed 203 is next.");
+      },{once:true});
+    }
+
     function shiftPage(dir) {
       if (!start) return;
       page += dir;

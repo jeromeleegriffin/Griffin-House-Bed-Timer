@@ -1536,16 +1536,13 @@ header{position:relative}
       }
     }
 
-    go.addEventListener("click", () => {
+    function commitOutTime() {
       const proposed=parseStartFromInput();if(!proposed)return;
-      if(start){
-        const answer=confirm("Set Kiln "+activeKiln+" OUT time to "+proposed.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+"? This will replace the current schedule and may record kiln drift. Press Cancel to keep the existing schedule.");
-        if(!answer){tin.value=String(start.getHours()).padStart(2,"0")+":"+String(start.getMinutes()).padStart(2,"0");paintAmPmSet();return}
-      }
       unlockAudio();
       try { window.speechSynthesis.getVoices(); } catch (e) {}
       buildFromInput(false,true);
-    });
+    }
+    go.addEventListener("click", commitOutTime);
     document.getElementById("testbtn").addEventListener("click", () => {
       if (muted) return;
       unlockAudio();
@@ -1641,8 +1638,12 @@ header{position:relative}
     });
     document.getElementById("closemore").addEventListener("click", () => setControlsOpen(false));
     tin.addEventListener("input",paintAmPmSet);
-    tin.addEventListener("change",paintAmPmSet);
-    // Set commits the correction; typing and blurring alone never modify the schedule.
+    tin.addEventListener("change",()=>{
+      paintAmPmSet();
+      // Android's native time picker commits its selected value on change.
+      if(/Android/i.test(navigator.userAgent)) commitOutTime();
+    });
+    // Desktop and separate AM/PM controls retain the explicit SET action.
     amset.addEventListener("click", () => applyAmPm(true));
     pmset.addEventListener("click", () => applyAmPm(false));
     ih.addEventListener("change", () => buildFromInput(false,false));

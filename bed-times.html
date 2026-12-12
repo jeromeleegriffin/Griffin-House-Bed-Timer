@@ -594,7 +594,7 @@ header{position:relative}
         <button class="ghost" id="kilnAdd" type="button">+ Kiln</button>
         <button class="ghost" id="kilnSave" type="button">Save</button>
       </div>
-      <details id="kilnDriftPanel" class="kiln-drift"><summary>Kiln Time Drift History</summary><div id="kilnDriftRows"></div><button type="button" id="kilnDriftUndo">Undo Last Correction</button><button type="button" id="kilnDriftExport">Download Drift CSV</button></details>
+      <details id="kilnDriftPanel" class="kiln-drift"><summary>Kiln Time Drift History</summary><div id="kilnDriftRows"></div><button type="button" id="kilnDriftUndo">Undo Last Correction</button><button type="button" id="kilnDriftExport">Download Drift CSV</button><button type="button" id="kilnDriftDeleteAll">Delete All Drift Times</button></details>
       <div class="row">
         <label class="k" for="bcount">Beds</label>
         <select class="pick" id="bcount"></select>
@@ -724,6 +724,17 @@ header{position:relative}
       delete snapshots[key];localStorage.setItem(DRIFT_UNDO_KEY,JSON.stringify(snapshots));
       if(snapshot&&snapshot.recordedAt===last.recordedAt&&snapshot.schedule){location.reload()}
       else{renderDrift();alert("Drift record removed. Previous timer setting was not available to restore; check the schedule before relying on it.")}
+    });
+    document.getElementById("kilnDriftDeleteAll").addEventListener("click",()=>{
+      const key=String(activeKiln),all=readDrift();
+      if(!confirm("Delete all drift history for Kiln "+activeKiln+"? Current OUT times and bed rotation will not change."))return;
+      try{
+        const snapshots=JSON.parse(localStorage.getItem(DRIFT_UNDO_KEY)||"{}");
+        delete snapshots[key];
+        localStorage.setItem(DRIFT_UNDO_KEY,JSON.stringify(snapshots));
+        delete all[key];writeDrift(all);
+        renderDrift();
+      }catch(e){alert("Could not clear drift history: "+e.message);}
     });
     document.getElementById("kilnDriftExport").addEventListener("click",()=>{
       const rows=[["Kiln","Recorded at","Predicted OUT","Actual OUT","Drift minutes","Beds passed","Minutes per bed"]];

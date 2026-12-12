@@ -1554,8 +1554,12 @@ header{position:relative}
         if(index>=0){
           const d=new Date(start.getTime()+index*intervalMs);
           const key=d.toISOString();
-          if(now.getTime()-d.getTime()<60000 && !spoken[key]){
+          // Catch the latest missed OUT after Android resumes the page.
+          const alarmKey="bedTimes.lastAlarm."+activeKiln;
+          let lastAlarm=null;try{lastAlarm=localStorage.getItem(alarmKey)}catch(e){}
+          if(!muted && !spoken[key] && lastAlarm!==key && now.getTime()-d.getTime()<Math.min(intervalMs,15*60000)){
             spoken[key]=true;
+            try{localStorage.setItem(alarmKey,key)}catch(e){}
             recordHistory(d);
             speakBed();
             const idx=targets.findIndex(t=>t.getTime()===d.getTime());
@@ -1751,6 +1755,9 @@ header{position:relative}
         buildFromInput();
       }
       setInterval(tick, 250);
+      document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(!muted)unlockAudio();tick();}});
+      window.addEventListener("pageshow",()=>{if(!muted)unlockAudio();tick();});
+      window.addEventListener("focus",()=>{if(!muted)unlockAudio();tick();});
       tick();
     })();
   </script>

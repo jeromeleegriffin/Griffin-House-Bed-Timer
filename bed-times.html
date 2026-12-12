@@ -1542,7 +1542,13 @@ header{position:relative}
       try { window.speechSynthesis.getVoices(); } catch (e) {}
       buildFromInput(false,true);
     }
-    go.addEventListener("click", commitOutTime);
+    go.addEventListener("click", ()=>{
+      if(/Android/i.test(navigator.userAgent)){
+        try{if(typeof tin.showPicker==="function"){tin.showPicker();return;}}catch(e){}
+        tin.focus();tin.click();return;
+      }
+      commitOutTime();
+    });
     document.getElementById("testbtn").addEventListener("click", () => {
       if (muted) return;
       unlockAudio();

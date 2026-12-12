@@ -1361,12 +1361,14 @@ header{position:relative}
       const base = parseStartFromInput();
       if (!base) return;
       const newInterval=intervalFromInputs();
+      let calibrationDrift=null;
       if(recordCorrection && start && intervalMs===newInterval && Number.isFinite(intervalMs) && intervalMs>0){
         // Match the observed OUT clock time to the closest predicted bed event.
         const observed=base.getTime(),old=start.getTime();
         const bedIndex=Math.max(0,Math.round((observed-old)/intervalMs));
         const predicted=old+bedIndex*intervalMs;
         const difference=(observed-predicted)/1000;
+        calibrationDrift=difference;
         const all=readDrift(),key=String(activeKiln),entries=Array.isArray(all[key])?all[key]:[];
         const previous=entries.length?entries[entries.length-1]:null;
         const bedsPassed=previous?Math.max(0,Math.round((observed-Date.parse(previous.actualOut))/intervalMs)):0;
@@ -1393,6 +1395,23 @@ header{position:relative}
       persist();
       renderSlots();
       tick();
+      if(recordCorrection && calibrationDrift!==null){
+        const seconds=Math.round(Math.abs(calibrationDrift));
+        const message=seconds===0?"Exactly on time":Math.floor(seconds/60)+" min "+(seconds%60)+" sec "+(calibrationDrift>0?"late":"early");
+        let notice=document.getElementById("driftCalibrationNotice");
+        if(!notice){
+          notice=document.createElement("div");
+          notice.id="driftCalibrationNotice";
+          notice.setAttribute("role","status");
+          Object.assign(notice.style,{position:"fixed",top:"12px",left:"50%",transform:"translateX(-50%)",zIndex:"10000",background:"#17263c",color:"#fff",padding:"12px 16px",borderRadius:"10px",border:"1px solid #7796bc",textAlign:"center",maxWidth:"90vw",boxShadow:"0 4px 16px #0008",cursor:"pointer"});
+          notice.onclick=()=>{notice.hidden=true;};
+          document.body.appendChild(notice);
+        }
+        notice.textContent="Kiln "+activeKiln+" drift: "+message;
+        notice.hidden=false;
+        clearTimeout(notice.hideTimer);
+        notice.hideTimer=setTimeout(()=>{notice.hidden=true;},10000);
+      }
     }
 
     // One-time, explicitly requested rotation alignment, without changing times.
